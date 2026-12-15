@@ -1,4 +1,3 @@
-
 package lms.model;
 
 import lms.exception.ItemNotAvailableException;
@@ -81,10 +80,6 @@ public abstract class LibraryItem implements Loanable {
         this.isBorrowed = true;
 
         member.incrementBorrowedCount();
-
-        System.out.println(
-                getTitle() + " loaned to "
-                        + member.getName());
     }
 
     @Override
@@ -102,9 +97,6 @@ public abstract class LibraryItem implements Loanable {
 
         borrower = null;
         isBorrowed = false;
-
-        System.out.println(
-                getTitle() + " returned.");
     }
 
     public abstract double calculateLateFee(int daysLate);
