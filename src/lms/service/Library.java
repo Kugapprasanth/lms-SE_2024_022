@@ -1,4 +1,3 @@
-
 package lms.service;
 
 import java.util.ArrayList;
@@ -20,60 +19,43 @@ public class Library {
     private final List<LibraryItem> items = new ArrayList<>();
     private final List<Member> members = new ArrayList<>();
 
-
     public void addItem(LibraryItem item) {
         items.add(item);
-
-        System.out.println(
-                "Added via addItem(LibraryItem): "
-                        + item.getTitle());
     }
 
     public void addItem(Book book) {
         items.add(book);
-
-        System.out.println(
-                "Added via addItem(Book): "
-                        + book.getTitle());
     }
 
     public void addItem(DVD dvd) {
         items.add(dvd);
-
-        System.out.println(
-                "Added via addItem(DVD): "
-                        + dvd.getTitle());
     }
-
 
     public void addMember(Member member) {
         members.add(member);
     }
 
-
     public List<LibraryItem> getItems() {
         return items;
     }
-
 
     public List<Member> getMembers() {
         return members;
     }
 
-
     public void listItems() {
+
         for (LibraryItem item : items) {
             System.out.println(item);
         }
     }
 
-
     public void listMembers() {
+
         for (Member member : members) {
             System.out.println(member);
         }
     }
-
 
     public void printAllLateFees(int daysLate) {
 
@@ -82,12 +64,12 @@ public class Library {
                         + daysLate + " day(s) late ---");
 
         for (LibraryItem item : items) {
+
             System.out.println(
                     item.getTitle() + ": "
                             + item.calculateLateFee(daysLate));
         }
     }
-
 
     public void streamIfPossible(LibraryItem item) {
 
@@ -106,13 +88,11 @@ public class Library {
         }
     }
 
-
     public void lend(Loanable thing, Member member)
             throws ItemNotAvailableException {
 
         thing.loan(member);
     }
-
 
     public void reserveIfPossible(
             LibraryItem item, Member member) {
@@ -128,7 +108,6 @@ public class Library {
                             + " cannot be reserved.");
         }
     }
-
 
     public void printMembersByActivity() {
 
@@ -149,7 +128,6 @@ public class Library {
         }
     }
 
-
     public Member findMember(String memberId) {
 
         for (Member member : members) {
@@ -161,7 +139,6 @@ public class Library {
 
         throw new MemberNotFoundException(memberId);
     }
-
 
     public LibraryItem findItem(String itemId)
             throws ItemNotAvailableException {
@@ -177,7 +154,6 @@ public class Library {
                 "No item with id '" + itemId + "'");
     }
 
-
     public void borrowItem(String itemId, String memberId)
             throws ItemNotAvailableException {
 
@@ -188,12 +164,24 @@ public class Library {
         item.loan(member);
     }
 
-
     public void returnItem(String itemId)
             throws ItemNotAvailableException {
 
         LibraryItem item = findItem(itemId);
 
         item.returnItem();
+    }
+
+
+    public boolean hasItem(String id) {
+
+        for (LibraryItem item : items) {
+
+            if (item.getId().equals(id)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
