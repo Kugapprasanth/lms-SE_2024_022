@@ -1,78 +1,48 @@
-
 package lms;
 
-import javax.swing.SwingUtilities;
-
-import lms.model.Book;
-import lms.model.DVD;
-import lms.model.Magazine;
-import lms.model.Student;
-import lms.model.Staff;
-
+import lms.model.*;
 import lms.service.Library;
+import lms.service.LibraryController;
 import lms.ui.MainFrame;
+
+import javax.swing.SwingUtilities;
 
 public class GuiMain {
 
     public static void main(String[] args) {
 
-
         Library library = new Library();
 
+        library.addItem(
+                new Book("B001", "Clean Code",
+                        "Robert C. Martin"));
 
-        Book book1 = new Book(
-                "B001",
-                "Clean Code",
-                "Robert C. Martin"
-        );
+        library.addItem(
+                new Book("B002", "Refactoring",
+                        "Martin Fowler"));
 
+        library.addItem(
+                new DVD("D001",
+                        "Introduction to Algorithms", 120));
 
-        Book book2 = new Book(
-                "B002",
-                "Refactoring",
-                "Martin Fowler"
-        );
+        library.addItem(
+                new Magazine("G001",
+                        "Software Weekly", 42));
 
+        library.addMember(
+                new Student("M001", "Nadeesha Perera"));
 
-        DVD dvd = new DVD(
-                "D001",
-                "Introduction to Algorithms",
-                120
-        );
+        library.addMember(
+                new Staff("M002", "Mr. Kasun Silva"));
 
+        LibraryController controller =
+                new LibraryController(library);
 
-        Magazine magazine = new Magazine(
-                "G001",
-                "Software Weekly",
-                42
-        );
+        SwingUtilities.invokeLater(() -> {
 
+            MainFrame frame = new MainFrame(controller);
 
-        library.addItem(book1);
-        library.addItem(book2);
-        library.addItem(dvd);
-        library.addItem(magazine);
-
-
-        Student student = new Student(
-                "M001",
-                "Nadeesha Perera"
-        );
-
-
-        Staff staff = new Staff(
-                "M002",
-                "Mr. Kasun Silva"
-        );
-
-        library.addMember(student);
-        library.addMember(staff);
-
-
-
-
-        SwingUtilities.invokeLater(
-                () -> new MainFrame(library).setVisible(true)
-        );
+            frame.setVisible(true);
+        });
     }
 }
