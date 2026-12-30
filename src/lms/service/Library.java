@@ -1,8 +1,14 @@
+
 package lms.service;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 import lms.exception.ItemNotAvailableException;
 import lms.exception.MemberNotFoundException;
@@ -16,8 +22,14 @@ import lms.model.Reservable;
 
 public class Library {
 
-    private final List<LibraryItem> items = new ArrayList<>();
-    private final List<Member> members = new ArrayList<>();
+
+    private final Repository<LibraryItem> items =
+            new Repository<>(LibraryItem::getId);
+
+    private final Repository<Member> members =
+            new Repository<>(Member::getMemberId);
+
+
 
     public void addItem(LibraryItem item) {
         items.add(item);
@@ -35,27 +47,35 @@ public class Library {
         members.add(member);
     }
 
+
+
     public List<LibraryItem> getItems() {
-        return items;
+        return items.findAll();
     }
 
     public List<Member> getMembers() {
-        return members;
+        return members.findAll();
     }
+
+
 
     public void listItems() {
 
-        for (LibraryItem item : items) {
+        for (LibraryItem item : items.findAll()) {
             System.out.println(item);
         }
     }
 
+
+
     public void listMembers() {
 
-        for (Member member : members) {
+        for (Member member : members.findAll()) {
             System.out.println(member);
         }
     }
+
+
 
     public void printAllLateFees(int daysLate) {
 
@@ -63,13 +83,15 @@ public class Library {
                 "--- Late fees if "
                         + daysLate + " day(s) late ---");
 
-        for (LibraryItem item : items) {
+        for (LibraryItem item : items.findAll()) {
 
             System.out.println(
                     item.getTitle() + ": "
                             + item.calculateLateFee(daysLate));
         }
     }
+
+
 
     public void streamIfPossible(LibraryItem item) {
 
@@ -88,11 +110,15 @@ public class Library {
         }
     }
 
+
+
     public void lend(Loanable thing, Member member)
             throws ItemNotAvailableException {
 
         thing.loan(member);
     }
+
+
 
     public void reserveIfPossible(
             LibraryItem item, Member member) {
@@ -109,10 +135,12 @@ public class Library {
         }
     }
 
+
+
     public void printMembersByActivity() {
 
         List<Member> ranked =
-                new ArrayList<>(members);
+                new ArrayList<>(members.findAll());
 
         Collections.sort(ranked);
 
@@ -128,31 +156,27 @@ public class Library {
         }
     }
 
+
+
     public Member findMember(String memberId) {
 
-        for (Member member : members) {
-
-            if (member.getMemberId().equals(memberId)) {
-                return member;
-            }
-        }
-
-        throw new MemberNotFoundException(memberId);
+        return members.findById(memberId)
+                .orElseThrow(() ->
+                        new MemberNotFoundException(memberId));
     }
+
+
 
     public LibraryItem findItem(String itemId)
             throws ItemNotAvailableException {
 
-        for (LibraryItem item : items) {
-
-            if (item.getId().equals(itemId)) {
-                return item;
-            }
-        }
-
-        throw new ItemNotAvailableException(
-                "No item with id '" + itemId + "'");
+        return items.findById(itemId)
+                .orElseThrow(() ->
+                        new ItemNotAvailableException(
+                                "No item with id '" + itemId + "'"));
     }
+
+
 
     public void borrowItem(String itemId, String memberId)
             throws ItemNotAvailableException {
@@ -164,6 +188,8 @@ public class Library {
         item.loan(member);
     }
 
+
+
     public void returnItem(String itemId)
             throws ItemNotAvailableException {
 
@@ -173,15 +199,92 @@ public class Library {
     }
 
 
+
     public boolean hasItem(String id) {
 
-        for (LibraryItem item : items) {
+        return items.exists(id);
+    }
 
-            if (item.getId().equals(id)) {
-                return true;
-            }
-        }
 
-        return false;
+
+    public List<LibraryItem> search(String text) {
+
+        String query = text == null
+                ? ""
+                : text.trim().toLowerCase(Locale.ROOT);
+
+        return items.search(item ->
+
+                item.getTitle()
+                        .toLowerCase(Locale.ROOT)
+                        .contains(query)
+
+                        || item.getId()
+                        .toLowerCase(Locale.ROOT)
+                        .contains(query)
+
+                        || (item instanceof Book book
+                        && book.getAuthor()
+                        .toLowerCase(Locale.ROOT)
+                        .contains(query))
+        );
+    }
+
+
+
+    public Map<String, Long> loansPerMember() {
+
+        return items.findAll()
+                .stream()
+
+                .filter(LibraryItem::isBorrowed)
+
+                .filter(item ->
+                        item.getBorrower() != null)
+
+                .collect(Collectors.groupingBy(
+
+                        item -> item.getBorrower().getName(),
+
+                        TreeMap::new,
+
+                        Collectors.counting()
+                ));
+    }
+
+
+
+    public List<LibraryItem> availableItems() {
+
+        return items.findAll()
+                .stream()
+
+                .filter(item -> !item.isBorrowed())
+
+                .sorted(Comparator.comparing(
+                        LibraryItem::getTitle,
+                        String.CASE_INSENSITIVE_ORDER
+                ))
+
+                .collect(Collectors.toList());
+    }
+
+
+
+
+    public List<String> borrowedBookTitles() {
+
+        return items.findAll()
+                .stream()
+
+                .filter(LibraryItem::isBorrowed)
+
+                .filter(item -> item instanceof Book)
+
+                .map(LibraryItem::getTitle)
+
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+
+                .collect(Collectors.toList());
     }
 }
