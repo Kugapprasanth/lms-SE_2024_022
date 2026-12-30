@@ -8,6 +8,7 @@ import lms.dao.MemberDAO;
 import lms.model.*;
 import lms.service.Library;
 import lms.service.LibraryController;
+import lms.service.OverdueChecker;
 import lms.ui.MainFrame;
 
 import javax.swing.SwingUtilities;
@@ -19,81 +20,61 @@ public class GuiMain {
         Database.init();
 
         ItemDAO itemDAO = new ItemDAO();
-
         MemberDAO memberDAO = new MemberDAO();
-
         LoanDAO loanDAO = new LoanDAO();
 
         if (itemDAO.findAll().isEmpty()) {
 
-            itemDAO.insert(
-                    new Book(
-                            "B001",
-                            "Clean Code",
-                            "Robert C. Martin"
-                    )
-            );
+            itemDAO.insert(new Book(
+                    "B001", "Clean Code",
+                    "Robert C. Martin"));
 
-            itemDAO.insert(
-                    new Book(
-                            "B002",
-                            "Refactoring",
-                            "Martin Fowler"
-                    )
-            );
+            itemDAO.insert(new Book(
+                    "B002", "Refactoring",
+                    "Martin Fowler"));
 
-            itemDAO.insert(
-                    new DVD(
-                            "D001",
-                            "Introduction to Algorithms",
-                            120
-                    )
-            );
+            itemDAO.insert(new DVD(
+                    "D001", "Introduction to Algorithms", 120));
 
-            itemDAO.insert(
-                    new Magazine(
-                            "G001",
-                            "Software Weekly",
-                            42
-                    )
-            );
+            itemDAO.insert(new Magazine(
+                    "G001", "Software Weekly", 42));
         }
 
         if (memberDAO.findAll().isEmpty()) {
 
-            memberDAO.insert(
-                    new Student(
-                            "M001",
-                            "Nadeesha Perera"
-                    )
-            );
+            memberDAO.insert(new Student(
+                    "M001", "Nadeesha Perera"));
 
-            memberDAO.insert(
-                    new Staff(
-                            "M002",
-                            "Mr. Kasun Silva"
-                    )
-            );
+            memberDAO.insert(new Staff(
+                    "M002", "Mr. Kasun Silva"));
         }
 
         Library library = new Library();
 
         LibraryController controller =
                 new LibraryController(
-                        library,
-                        itemDAO,
-                        memberDAO,
-                        loanDAO
-                );
+                        library, itemDAO, memberDAO, loanDAO);
 
         controller.loadFromDatabase();
 
         SwingUtilities.invokeLater(() -> {
 
-            MainFrame frame =
-                    new MainFrame(controller);
+            MainFrame frame = new MainFrame(controller);
 
             frame.setVisible(true);
+
+            Thread checker = new Thread(
+                    new OverdueChecker(
+                            controller,
+                            3000,
+                            count -> SwingUtilities.invokeLater(
+                                    () -> frame.updateOverdue(count))
+                    ),
+                    "overdue-checker"
+            );
+
+            checker.setDaemon(true);
+            checker.start();
         });
     }
 }

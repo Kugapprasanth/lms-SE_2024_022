@@ -1,10 +1,10 @@
 
 package lms.ui;
 
-import lms.dao.LoanDAO;
-import lms.exception.DataAccessException;
 import lms.exception.ItemNotAvailableException;
 import lms.exception.MemberNotFoundException;
+import lms.exception.DataAccessException;
+import lms.dao.LoanDAO;
 import lms.model.*;
 import lms.service.LibraryController;
 
@@ -15,21 +15,13 @@ import java.awt.*;
 public class MainFrame extends JFrame {
 
     private final LibraryController controller;
-
     private final DefaultTableModel tableModel;
     private final JTable table;
 
-    private final JTextField idField =
-            new JTextField(12);
-
-    private final JTextField titleField =
-            new JTextField(12);
-
-    private final JTextField detailField =
-            new JTextField(12);
-
-    private final JTextField searchField =
-            new JTextField(18);
+    private final JTextField idField = new JTextField(12);
+    private final JTextField titleField = new JTextField(12);
+    private final JTextField detailField = new JTextField(12);
+    private final JTextField searchField = new JTextField(18);
 
     private final JComboBox<String> typeBox =
             new JComboBox<>(
@@ -59,13 +51,21 @@ public class MainFrame extends JFrame {
     private final JButton historyButton =
             new JButton("Loan History");
 
+    private final JButton importButton =
+            new JButton("Import Sample Books");
+
     private final JLabel statusLabel =
             new JLabel(" Ready");
+
+    private final JLabel overdueLabel =
+            new JLabel("Overdue (>14 days): 0");
+
+    private final JProgressBar progressBar =
+            new JProgressBar(0, 100);
 
     public MainFrame(LibraryController controller) {
 
         super("Library Management System");
-
         this.controller = controller;
 
         String[] columns = {
@@ -73,7 +73,6 @@ public class MainFrame extends JFrame {
         };
 
         tableModel = new DefaultTableModel(columns, 0) {
-
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -81,9 +80,7 @@ public class MainFrame extends JFrame {
         };
 
         table = new JTable(tableModel);
-
         table.setRowHeight(24);
-
         table.setSelectionMode(
                 ListSelectionModel.SINGLE_SELECTION);
 
@@ -131,6 +128,7 @@ public class MainFrame extends JFrame {
         libraryControls.add(newMemberButton);
         libraryControls.add(reportButton);
         libraryControls.add(historyButton);
+        libraryControls.add(importButton);
 
         JPanel libraryHolder =
                 new JPanel(new BorderLayout());
@@ -174,68 +172,56 @@ public class MainFrame extends JFrame {
         JPanel southPanel =
                 new JPanel(new BorderLayout());
 
-        southPanel.add(statusLabel, BorderLayout.WEST);
+        JPanel statusPanel =
+                new JPanel(new FlowLayout(
+                        FlowLayout.LEFT, 7, 4));
+
+        progressBar.setStringPainted(true);
+        progressBar.setPreferredSize(
+                new Dimension(145, 19));
+
+        statusPanel.add(statusLabel);
+        statusPanel.add(overdueLabel);
+        statusPanel.add(progressBar);
+
+        southPanel.add(statusPanel, BorderLayout.WEST);
         southPanel.add(buttons, BorderLayout.EAST);
 
         setLayout(new BorderLayout());
 
         add(topPanel, BorderLayout.NORTH);
         add(westPanel, BorderLayout.WEST);
-
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(southPanel, BorderLayout.SOUTH);
 
         wireEvents();
-
         loadMembers();
         refreshTable();
 
         setSize(1100, 500);
         setLocationRelativeTo(null);
-
-        setDefaultCloseOperation(
-                JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
     }
 
     private void wireEvents() {
 
         addButton.addActionListener(e -> onAdd());
-
         borrowButton.addActionListener(e -> onBorrow());
-
         returnButton.addActionListener(e -> onReturn());
 
-        searchButton.addActionListener(e -> onSearch());
+        searchButton.addActionListener(e -> refreshTable());
+        searchField.addActionListener(e -> refreshTable());
 
-        searchField.addActionListener(e -> onSearch());
-
-        reportButton.addActionListener(e -> onLoanReport());
+        reportButton.addActionListener(e ->
+                JOptionPane.showMessageDialog(
+                        this,
+                        controller.loanReport(),
+                        "Loan Report",
+                        JOptionPane.INFORMATION_MESSAGE));
 
         newMemberButton.addActionListener(e -> onNewMember());
-
         historyButton.addActionListener(e -> onLoanHistory());
-    }
-
-    private void onSearch() {
-
-        refreshTable();
-
-        setStatus(
-                "Search completed. "
-                        + tableModel.getRowCount()
-                        + " item(s) found.");
-    }
-
-    private void onLoanReport() {
-
-        JOptionPane.showMessageDialog(
-                this,
-                controller.loanReport(),
-                "Loan Report",
-                JOptionPane.INFORMATION_MESSAGE
-        );
-
-        setStatus("Loan report displayed.");
+        importButton.addActionListener(e -> onImport());
     }
 
     private void onAdd() {
@@ -256,14 +242,10 @@ public class MainFrame extends JFrame {
             detailField.setText("");
 
             refreshTable();
-
             setStatus("Added " + title);
 
         } catch (IllegalArgumentException | DataAccessException ex) {
-
-            showError(
-                    "Cannot add item",
-                    ex.getMessage());
+            showError("Cannot add item", ex.getMessage());
         }
     }
 
@@ -328,7 +310,6 @@ public class MainFrame extends JFrame {
         try {
 
             controller.giveBack(itemId);
-
             setStatus(itemId + " returned");
 
         } catch (ItemNotAvailableException ex) {
@@ -351,11 +332,8 @@ public class MainFrame extends JFrame {
                 new JComboBox<>(
                         new String[]{"STUDENT", "STAFF"});
 
-        JTextField id =
-                new JTextField(12);
-
-        JTextField name =
-                new JTextField(18);
+        JTextField id = new JTextField(12);
+        JTextField name = new JTextField(18);
 
         JPanel form = new JPanel(
                 new GridLayout(0, 2, 6, 8));
@@ -374,8 +352,7 @@ public class MainFrame extends JFrame {
                 form,
                 "New Member",
                 JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE
-        );
+                JOptionPane.PLAIN_MESSAGE);
 
         if (selected != JOptionPane.OK_OPTION) {
             return;
@@ -386,8 +363,7 @@ public class MainFrame extends JFrame {
             controller.addMember(
                     (String) type.getSelectedItem(),
                     id.getText(),
-                    name.getText()
-            );
+                    name.getText());
 
             loadMembers();
 
@@ -395,10 +371,7 @@ public class MainFrame extends JFrame {
                     "Member " + id.getText().trim() + " added");
 
         } catch (IllegalArgumentException | DataAccessException ex) {
-
-            showError(
-                    "Cannot add member",
-                    ex.getMessage());
+            showError("Cannot add member", ex.getMessage());
         }
     }
 
@@ -437,7 +410,6 @@ public class MainFrame extends JFrame {
             }
 
             JTable historyTable = new JTable(model);
-
             historyTable.setRowHeight(24);
 
             JScrollPane scroll =
@@ -450,17 +422,55 @@ public class MainFrame extends JFrame {
                     this,
                     scroll,
                     "Loan History",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+                    JOptionPane.INFORMATION_MESSAGE);
 
             setStatus("Loan history displayed");
 
         } catch (DataAccessException ex) {
-
-            showError(
-                    "Cannot load history",
-                    ex.getMessage());
+            showError("Cannot load history", ex.getMessage());
         }
+    }
+
+    public void updateOverdue(int count) {
+
+        int days = Integer.getInteger(
+                "lms.loan.days", 14);
+
+        overdueLabel.setText(
+                "Overdue (>" + days + " days): " + count);
+    }
+
+    private void onImport() {
+
+        importButton.setEnabled(false);
+        progressBar.setValue(0);
+
+        ImportWorker worker = new ImportWorker(
+                controller,
+
+                progressBar::setValue,
+
+                count -> {
+                    refreshTable();
+                    importButton.setEnabled(true);
+
+                    setStatus(
+                            "Imported " + count + " book(s).");
+                },
+
+                error -> {
+                    refreshTable();
+                    importButton.setEnabled(true);
+
+                    showError(
+                            "Import failed",
+                            error.getMessage() == null
+                                    ? error.toString()
+                                    : error.getMessage());
+                }
+        );
+
+        worker.execute();
     }
 
     private String selectedItemId() {
@@ -473,8 +483,7 @@ public class MainFrame extends JFrame {
                     this,
                     "Select a row in the table first.",
                     "Nothing selected",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+                    JOptionPane.INFORMATION_MESSAGE);
 
             return null;
         }
@@ -489,14 +498,12 @@ public class MainFrame extends JFrame {
                 this,
                 message,
                 title,
-                JOptionPane.WARNING_MESSAGE
-        );
+                JOptionPane.WARNING_MESSAGE);
 
         setStatus(title + ": " + message);
     }
 
     private void setStatus(String message) {
-
         statusLabel.setText(" " + message);
     }
 
@@ -505,7 +512,6 @@ public class MainFrame extends JFrame {
         memberBox.removeAllItems();
 
         for (Member member : controller.getMembers()) {
-
             memberBox.addItem(
                     member.getMemberId()
                             + " - " + member.getName());
@@ -529,7 +535,6 @@ public class MainFrame extends JFrame {
             String status = "Available";
 
             if (item.isBorrowed()) {
-
                 status = item.getBorrower() == null
                         ? "On loan"
                         : "On loan: "
@@ -547,9 +552,7 @@ public class MainFrame extends JFrame {
 
         if (selectedId != null) {
 
-            for (int i = 0;
-                 i < tableModel.getRowCount();
-                 i++) {
+            for (int i = 0; i < tableModel.getRowCount(); i++) {
 
                 if (selectedId.equals(
                         tableModel.getValueAt(i, 0))) {
@@ -558,9 +561,7 @@ public class MainFrame extends JFrame {
                             table.convertRowIndexToView(i);
 
                     if (row >= 0) {
-
-                        table.setRowSelectionInterval(
-                                row, row);
+                        table.setRowSelectionInterval(row, row);
                     }
 
                     break;
@@ -572,19 +573,15 @@ public class MainFrame extends JFrame {
     private String detailOf(LibraryItem item) {
 
         if (item instanceof Book book) {
-
             return book.getAuthor();
         }
 
         if (item instanceof DVD dvd) {
-
             return dvd.getDurationMinutes() + " min";
         }
 
         if (item instanceof Magazine magazine) {
-
-            return "Issue "
-                    + magazine.getIssueNumber();
+            return "Issue " + magazine.getIssueNumber();
         }
 
         return "";

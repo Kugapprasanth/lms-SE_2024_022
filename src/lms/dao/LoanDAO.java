@@ -7,6 +7,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,11 +41,9 @@ public class LoanDAO {
 
             p.setString(1, itemId);
             p.setString(2, memberId);
-
             p.executeUpdate();
 
         } catch (SQLException e) {
-
             throw new DataAccessException(
                     "Could not record the loan of " + itemId, e);
         }
@@ -66,17 +67,13 @@ public class LoanDAO {
             int updated = p.executeUpdate();
 
             if (updated != 1) {
-
                 throw new DataAccessException(
                         "Expected exactly one open loan for "
                                 + itemId + ", updated " + updated,
-                        new SQLException(
-                                "Incorrect active loan count")
-                );
+                        new SQLException("Incorrect active loan count"));
             }
 
         } catch (SQLException e) {
-
             throw new DataAccessException(
                     "Could not record return of " + itemId, e);
         }
@@ -99,15 +96,12 @@ public class LoanDAO {
              ResultSet rows = p.executeQuery()) {
 
             while (rows.next()) {
-
                 result.add(new OpenLoan(
                         rows.getString("item_id"),
-                        rows.getString("member_id")
-                ));
+                        rows.getString("member_id")));
             }
 
         } catch (SQLException e) {
-
             throw new DataAccessException(
                     "Could not load open loans", e);
         }
@@ -137,21 +131,53 @@ public class LoanDAO {
              ResultSet rows = p.executeQuery()) {
 
             while (rows.next()) {
-
                 result.add(new HistoryRow(
                         rows.getString("borrowed_at"),
                         rows.getString("item_title"),
                         rows.getString("member_name"),
-                        rows.getString("returned_at")
-                ));
+                        rows.getString("returned_at")));
             }
 
         } catch (SQLException e) {
-
             throw new DataAccessException(
                     "Could not load loan history", e);
         }
 
         return result;
+    }
+
+    public int countOverdue(int days) {
+
+        if (days < 0) {
+            throw new IllegalArgumentException(
+                    "Days cannot be negative");
+        }
+
+        String sql = """
+                SELECT COUNT(*)
+                FROM loans
+                WHERE returned_at IS NULL
+                  AND borrowed_at < ?
+                """;
+
+        String cutoff = LocalDateTime.now(ZoneOffset.UTC)
+                .minusDays(days)
+                .format(DateTimeFormatter.ofPattern(
+                        "yyyy-MM-dd HH:mm:ss"));
+
+        try (Connection connection = Database.getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setString(1, cutoff);
+
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getInt(1) : 0;
+            }
+
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                    "Could not count overdue loans", e);
+        }
     }
 }

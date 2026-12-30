@@ -1,4 +1,7 @@
+
 ### IntelliJ IDEA ###
+.idea/
+*.iml
 out/
 !**/src/main/**/out/
 !**/src/test/**/out/
@@ -27,3 +30,31 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### Java Compiled Files ###
+*.class
+*.log
+hs_err_pid*
+
+### Maven Build ###
+target/
+dependency-reduced-pom.xml
+
+### Gradle Build ###
+.gradle/
+build/
+
+### SQLite Database ###
+lms.db
+lms.db-*
+*.db-journal
+*.db-wal
+*.db-shm
+
+### External JDBC Libraries ###
+lib/*.jar
+
+### Temporary Files ###
+*.tmp
+*.bak
+*~
